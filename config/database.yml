@@ -1,0 +1,40 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: postgres
+  password: database
+  host: localhost
+  port: 5432
+
+
+
+
+development:
+  <<: *default
+  database: education_platform_development
+
+
+test:
+  <<: *default
+  database: education_platform_test
+
+#
+production:
+  primary: &primary_production
+    <<: *default
+    database: education_platform_production
+    username: education_platform
+    password: <%= ENV["EDUCATION_PLATFORM_DATABASE_PASSWORD"] %>
+  cache:
+    <<: *primary_production
+    database: education_platform_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: education_platform_production_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    database: education_platform_production_cable
+    migrations_paths: db/cable_migrate

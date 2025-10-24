@@ -1,0 +1,248 @@
+<% content_for :title, @course.title %>
+
+<div class="max-w-6xl mx-auto px-4 py-6">
+  <!-- Course Header -->
+  <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+    <div class="p-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+        <div class="mb-4 md:mb-0">
+          <h1 class="text-2xl font-bold text-gray-900 mb-2"><%= @course.title %></h1>
+          <p class="text-gray-600 mb-4"><%= @course.description %></p>
+          <div class="flex flex-wrap gap-4 text-sm text-gray-500">
+            <div class="flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+              </svg>
+              <span>Professor: <strong><%= @course.professor.name %></strong></span>
+            </div>
+            <div class="flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+              <span><%= @course.students.count %> students enrolled</span>
+            </div>
+            
+            <!-- Enrollment Status for Students -->
+            <% if current_user.student? %>
+              <div class="flex items-center gap-1">
+                <% if @is_enrolled %>
+                  <span class="text-green-600 font-medium">✓ You are enrolled in this course</span>
+                <% else %>
+                  <span class="text-blue-600 font-medium">Available for enrollment</span>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+        
+        <div class="flex gap-2">
+          <!-- Enrollment Button for Students -->
+          <% if current_user.student? %>
+            <% if @is_enrolled %>
+              <%= button_to "Unenroll", course_enrollment_path(@course), 
+                    method: :delete, 
+                    data: { confirm: "Are you sure you want to unenroll from this course?" },
+                    class: "px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium" %>
+            <% else %>
+              <% if current_user.can_enroll_in_more_courses? %>
+                <%= button_to "Enroll in Course", course_enrollment_path(@course), 
+                      class: "px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
+              <% else %>
+                <button disabled class="px-4 py-2 bg-gray-400 text-white rounded cursor-not-allowed text-sm font-medium">
+                  Max Courses Reached
+                </button>
+              <% end %>
+            <% end %>
+          <% end %>
+          
+          <!-- Professor/Admin Actions -->
+          <% if policy(@course).update? %>
+            <%= link_to "Edit Course", edit_course_path(@course), class: "px-4 py-2 bg-gray-100 text-gray-700 rounded border border-gray-300 hover:bg-gray-200 text-sm font-medium" %>
+            <%= link_to "Create Assignment", new_course_assignment_path(@course), class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Assignments Section -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h2 class="text-lg font-semibold text-gray-900">
+            Assignments
+            <% if current_user.student? && !@is_enrolled %>
+              <span class="text-sm font-normal text-gray-500">(Enroll to view assignments)</span>
+            <% end %>
+          </h2>
+        </div>
+        
+        <div class="p-6">
+          <% if @assignments.any? && (policy(@course).update? || @is_enrolled) %>
+            <div class="space-y-4">
+              <% @assignments.each do |assignment| %>
+                <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50">
+                  <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                      <h3 class="font-medium text-gray-900 mb-1">
+                        <%= link_to assignment.title, assignment, class: "hover:text-blue-600" %>
+                      </h3>
+                      <p class="text-gray-600 text-sm mb-2"><%= assignment.description %></p>
+                      <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <span>Due: <%= assignment.due_date.strftime('%b %d, %Y') %></span>
+                        <span>•</span>
+                        <span><%= assignment.questions.count %> questions</span>
+                      </div>
+                    </div>
+                    <% if policy(assignment).update? %>
+                      <%= link_to "Edit", edit_assignment_path(assignment), class: "text-blue-600 hover:text-blue-800 text-sm" %>
+                    <% end %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% elsif @assignments.any? && current_user.student? && !@is_enrolled %>
+            <div class="text-center py-8 bg-gray-50 rounded-lg">
+              <p class="text-gray-500 mb-4">Enroll in this course to view assignments</p>
+              <% if current_user.can_enroll_in_more_courses? %>
+                <%= button_to "Enroll Now", course_enrollment_path(@course), 
+                      class: "px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
+              <% else %>
+                <p class="text-red-500 text-sm mb-4">You have reached the maximum course limit (6 courses)</p>
+                <%= link_to "Manage Courses", courses_path, class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="text-center py-8">
+              <p class="text-gray-500 mb-4">No assignments yet.</p>
+              <% if policy(@course).update? %>
+                <%= link_to "Create First Assignment", new_course_assignment_path(@course), class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-6">
+      <!-- Enrollment Status Card -->
+      <% if current_user.student? %>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-900">Your Enrollment</h3>
+          </div>
+          <div class="p-6">
+            <% if @is_enrolled %>
+              <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-green-800 font-medium">✓ Enrolled in this course</p>
+                    <p class="text-green-600 text-sm mt-1">
+                      You're enrolled in <%= current_user.enrollment_count %> of 6 courses
+                    </p>
+                  </div>
+                </div>
+              </div>
+            <% else %>
+              <div class="space-y-4">
+                <% if current_user.can_enroll_in_more_courses? %>
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <p class="text-blue-800 mb-3">You can enroll in this course</p>
+                    <%= button_to "Enroll in Course", course_enrollment_path(@course), 
+                          method: :post,
+                          class: "w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-medium" %>
+                  </div>
+                <% else %>
+                  <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <p class="text-yellow-800 font-medium">Maximum courses reached</p>
+                    <p class="text-yellow-700 text-sm mt-1">
+                      You're already enrolled in 6 courses. Please drop a course first to enroll in this one.
+                    </p>
+                  </div>
+                <% end %>
+                
+                <!-- Enrollment Progress -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                  <div class="flex justify-between text-sm text-gray-600 mb-2">
+                    <span>Your Course Progress</span>
+                    <span><%= current_user.enrollment_count %>/6 courses</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="bg-blue-600 h-2 rounded-full" style="width: <%= (current_user.enrollment_count.to_f / 6 * 100).round %>%"></div>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-2">
+                    <% if current_user.can_enroll_in_more_courses? %>
+                      You can enroll in <%= current_user.courses_remaining %> more courses
+                    <% else %>
+                      You've reached the maximum limit of 6 courses
+                    <% end %>
+                  </p>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Students Section (show if enrolled, or if professor/admin) -->
+      <% if @show_students_section %>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-900">Enrolled Students</h3>
+            <p class="text-sm text-gray-500 mt-1"><%= @students.count %> students enrolled</p>
+          </div>
+          <div class="p-6">
+            <% if @students.any? %>
+              <div class="space-y-3">
+                <% @students.each do |student| %>
+                  <div class="flex justify-between items-center p-2 hover:bg-gray-50 rounded">
+                    <div class="flex items-center space-x-3">
+                      <div class="bg-blue-100 rounded-full p-2">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <span class="text-sm font-medium text-gray-700"><%= student.name %></span>
+                        <p class="text-xs text-gray-500"><%= student.email %></p>
+                      </div>
+                    </div>
+                    <% if current_user.professor? || current_user.admin? %>
+                      <%= button_to "Remove", course_enrollment_path(@course, user_id: student.id), 
+                            method: :delete,
+                            data: { confirm: "Remove #{student.name} from this course?" },
+                            class: "text-xs text-red-600 hover:text-red-800" %>
+                    <% end %>
+                  </div>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-gray-500 text-sm text-center py-4">No students enrolled yet.</p>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Course Actions -->
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-900">Course Actions</h3>
+        </div>
+        <div class="p-6 space-y-3">
+          <% if current_user.student? && !@is_enrolled && current_user.can_enroll_in_more_courses? %>
+            <%= button_to "Enroll in Course", course_enrollment_path(@course), 
+                  class: "w-full block text-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
+          <% end %>
+          
+          <% if policy(@course).update? %>
+            <%= link_to "New Assignment", new_course_assignment_path(@course), class: "w-full block text-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+          <% end %>
+          
+          <%= link_to "Back to Courses", courses_path, class: "w-full block text-center px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm font-medium" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
