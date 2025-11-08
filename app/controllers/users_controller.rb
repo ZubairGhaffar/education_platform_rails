@@ -15,16 +15,35 @@ class UsersController < ApplicationController
     authorize @user
   end
 
-  def create
-    @user = User.new(user_params)
-    authorize @user
 
-    if @user.save
-      redirect_to users_path, notice: "User was successfully created."
-    else
-      render :new
-    end
+
+
+
+
+
+def create
+  @user = User.new(user_params)
+  authorize @user
+
+  # Generate a random password and setup token
+  temp_password = SecureRandom.urlsafe_base64
+  @user.password = temp_password
+  @user.password_confirmation = temp_password
+  @user.generate_setup_token
+
+  if @user.save
+    redirect_to users_path, notice: "User was successfully created. Setup instructions have been sent to their email."
+  else
+    render :new
   end
+end
+
+
+
+
+
+
+
 
   def edit
     authorize @user

@@ -1,8 +1,12 @@
+# app/models/assignment.rb
 class Assignment < ApplicationRecord
   belongs_to :course
   belongs_to :professor, class_name: "User"
   has_many :questions, dependent: :destroy
   has_many :submissions, dependent: :destroy
+
+  # Add this line to accept nested attributes for questions
+  accepts_nested_attributes_for :questions, allow_destroy: true
 
   validates :title, presence: true
   validates :due_date, presence: true

@@ -14,11 +14,18 @@
     
     <%= link_to "Assignments", assignments_path, class: "block px-4 py-2 hover:bg-gray-700 #{'bg-gray-700' if current_page?(assignments_path)}" %>
     
+    <!-- Profile Section -->
+    <div class="px-4 py-2 text-gray-400 text-sm font-semibold mt-4">
+      Profile
+    </div>
+    <%= link_to "View Profile", profile_path, class: "block px-4 py-2 hover:bg-gray-700 #{'bg-gray-700' if current_page?(profile_path)}" %>
+    <%= link_to "Edit Profile", edit_profile_path, class: "block px-4 py-2 hover:bg-gray-700 #{'bg-gray-700' if current_page?(edit_profile_path)}" %>
+    
     <% if @user.admin? %>
       <div class="px-4 py-2 text-gray-400 text-sm font-semibold mt-4">
         Admin
       </div>
-      <%= link_to "Users", users_path, class: "block px-4 py-2 hover:bg-gray-700" %>
+      <%= link_to "Users", users_path, class: "block px-4 py-2 hover:bg-gray-700 #{'bg-gray-700' if current_page?(users_path)}" %>
     <% end %>
   </nav>
 </aside>

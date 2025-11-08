@@ -12,6 +12,12 @@ gem "puma", ">= 5.0"
 gem "importmap-rails", github: "rails/importmap-rails"
 
 
+
+# Gemfile
+gem "image_processing", "~> 1.2"
+gem "mini_magick"
+
+
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
 gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]

@@ -38,8 +38,16 @@
                   <%= link_to "Edit", edit_assignment_path(assignment), class: "text-blue-600 hover:text-blue-800 text-sm" %>
                 <% end %>
                 <% if policy(assignment).destroy? %>
-                  <%= link_to "Delete", assignment, method: :delete, data: { confirm: "Are you sure?" }, class: "text-red-600 hover:text-red-800 text-sm" %>
-                <% end %>
+  <%= button_to "Delete", 
+      assignment_path(assignment), 
+      method: :delete, 
+      data: { 
+        confirm: "Are you sure?",
+        turbo_method: :delete,
+        turbo_confirm: "Are you sure?"
+      }, 
+      class: "text-red-600 hover:text-red-800 text-sm" %>
+<% end %>
               </div>
             </div>
           </div>

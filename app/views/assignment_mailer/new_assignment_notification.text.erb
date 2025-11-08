@@ -1,0 +1,23 @@
+New Assignment Notification - Education Platform
+
+Hello,
+
+A new assignment has been posted for your course: <%= @course.title %>
+
+Assignment Details:
+------------------
+Title: <%= @assignment.title %>
+Course: <%= @course.title %>
+Professor: <%= @professor.name %>
+Due Date: <%= @assignment.due_date.strftime('%B %d, %Y at %I:%M %p') %>
+
+<% if @assignment.description.present? %>
+Description:
+<%= @assignment.description %>
+<% end %>
+
+View the assignment here: <%= course_assignment_url(@course, @assignment) %>
+
+You received this notification because you are enrolled in <%= @course.title %>.
+
+To stop receiving these notifications, please contact your professor or drop the course.

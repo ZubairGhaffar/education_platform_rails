@@ -1,3 +1,4 @@
+<%# app/views/assignments/new.html.erb %>
 <% content_for :title, "Create New Assignment" %>
 
 <div class="max-w-3xl mx-auto px-4 py-6">
@@ -25,87 +26,118 @@
         <!-- Assignment Info -->
         <div>
           <%= form.label :title, "Assignment Title", class: "block text-sm font-medium text-gray-700 mb-2" %>
-          <%= form.text_field :title, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
+          <%= form.text_field :title, class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500", required: true %>
         </div>
 
         <div>
           <%= form.label :description, "Description", class: "block text-sm font-medium text-gray-700 mb-2" %>
-          <%= form.text_area :description, rows: 3, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
+          <%= form.text_area :description, rows: 3, class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" %>
         </div>
 
         <div>
           <%= form.label :due_date, "Due Date", class: "block text-sm font-medium text-gray-700 mb-2" %>
-          <%= form.datetime_field :due_date, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
+          <%= form.datetime_field :due_date, class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500", required: true %>
         </div>
 
+        <!-- Course Selection -->
         <div>
           <%= form.label :course_id, "Course", class: "block text-sm font-medium text-gray-700 mb-2" %>
-          <% courses = current_user.professor? ? current_user.taught_courses : Course.all %>
-          <%= form.collection_select :course_id, courses, :id, :title,
-                { prompt: "Select a course" },
-                class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
+          <% 
+            # Determine which courses to show
+            courses = if current_user.professor?
+              current_user.taught_courses
+            else
+              Course.all
+            end
+          %>
+          
+          <% if @course %>
+            <!-- If course is pre-selected (from nested route), show it as read-only -->
+            <div class="p-3 bg-gray-50 border border-gray-300 rounded-md">
+              <p class="font-medium"><%= @course.title %></p>
+              <p class="text-sm text-gray-500">Course is pre-selected from the context</p>
+            </div>
+            <%= form.hidden_field :course_id, value: @course.id %>
+          <% else %>
+            <!-- If no course context, show dropdown -->
+            <%= form.collection_select :course_id, 
+                  courses, 
+                  :id, 
+                  :title,
+                  { prompt: "Select a course", selected: @assignment.course_id },
+                  { 
+                    class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+                    required: true 
+                  } %>
+          <% end %>
         </div>
 
-        <!-- Nested Questions Section -->
-        <div class="mt-6">
+        <!-- Nested Questions Section with Stimulus -->
+        <div data-controller="assignment-questions"
+             data-assignment-questions-index-value="<%= @assignment.questions.size %>">
           <h2 class="text-lg font-semibold text-gray-900 mb-4">Questions</h2>
           
-          <div id="questions-container" class="space-y-4">
-            <%= form.fields_for :questions do |q_form| %>
-              <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
-                <div>
-                  <%= q_form.label :content, "Question", class: "block text-sm font-medium text-gray-700 mb-1" %>
-                  <%= q_form.text_area :content, rows: 2, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
-                </div>
+          <div data-assignment-questions-target="container" class="space-y-4">
+  <% @assignment.questions.each_with_index do |question, index| %>
+    <%= form.fields_for :questions, question do |q_form| %>
+      <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
+        <div>
+          <%= q_form.label :content, "Question", class: "block text-sm font-medium text-gray-700 mb-1" %>
+          <%= q_form.text_area :content, 
+                rows: 2, 
+                class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500", 
+                required: true,
+                placeholder: "Enter your question here..." %>
+        </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <%= q_form.label :question_type, "Type", class: "block text-sm font-medium text-gray-700 mb-1" %>
-                    <%= q_form.select :question_type, [['Text', 'text'], ['Multiple Choice', 'multiple_choice']],
-                          {}, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
-                  </div>
-                  <div>
-                    <%= q_form.label :points, "Points", class: "block text-sm font-medium text-gray-700 mb-1" %>
-                    <%= q_form.number_field :points, class: "w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" %>
-                  </div>
-                </div>
-
-                <%= link_to "Remove Question", "#", class: "text-red-600 text-sm remove-question" %>
-              </div>
-            <% end %>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <%= q_form.label :question_type, "Type", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= q_form.select :question_type, 
+                  [['Text', 'text'], ['Multiple Choice', 'multiple_choice']],
+                  { selected: question.question_type || 'text' }, 
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" %>
           </div>
+          <div>
+            <%= q_form.label :points, "Points", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= q_form.number_field :points, 
+                  min: 0, 
+                  step: 1, 
+                  value: question.points || 1,
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500", 
+                  required: true %>
+          </div>
+        </div>
 
-          <button type="button" id="add-question" class="mt-3 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">+ Add Another Question</button>
+        <% if @assignment.questions.size > 1 %>
+          <button type="button" 
+                  data-action="click->assignment-questions#removeQuestion"
+                  class="text-red-600 text-sm hover:text-red-800">
+            Remove Question
+          </button>
+        <% end %>
+        
+        <%= q_form.hidden_field :_destroy, class: "destroy-field", value: false %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+
+          <button type="button" 
+                  data-action="click->assignment-questions#addQuestion"
+                  class="mt-3 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+            + Add Another Question
+          </button>
         </div>
 
         <div class="flex justify-end space-x-4 mt-6">
-          <%= link_to "Cancel", assignments_path, class: "px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-50" %>
+          <%= link_to "Cancel", 
+                @course ? course_path(@course) : assignments_path, 
+                class: "px-4 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50" %>
           <%= form.submit "Create Assignment", class: "px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium cursor-pointer" %>
         </div>
       <% end %>
     </div>
   </div>
 </div>
-
-<!-- JavaScript for dynamic question fields -->
-<script>
-document.addEventListener("turbo:load", () => {
-  const addBtn = document.getElementById("add-question");
-  const container = document.getElementById("questions-container");
-
-  if (!addBtn || !container) return;
-
-  addBtn.addEventListener("click", () => {
-    const timestamp = new Date().getTime();
-    const newField = container.children[0].outerHTML.replace(/\d+/g, timestamp);
-    container.insertAdjacentHTML("beforeend", newField);
-  });
-
-  document.addEventListener("click", (e) => {
-    if (e.target.classList.contains("remove-question")) {
-      e.preventDefault();
-      e.target.closest(".border").remove();
-    }
-  });
-});
-</script>
