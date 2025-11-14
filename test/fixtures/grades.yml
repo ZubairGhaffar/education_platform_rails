@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  submission: one
+  question: one
+  points_earned: 9.99
+  feedback: MyText
+
+two:
+  submission: two
+  question: two
+  points_earned: 9.99
+  feedback: MyText

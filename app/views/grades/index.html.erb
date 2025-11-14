@@ -1,0 +1,90 @@
+<%# app/views/grades/index.html.erb %>
+<% content_for :title, "Grade Submission - #{@submission.assignment.title}" %>
+
+<div class="max-w-6xl mx-auto px-4 py-6">
+  <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">Grade Submission</h1>
+          <p class="text-gray-600 mt-1">
+            Assignment: <%= @submission.assignment.title %> | 
+            Student: <%= @submission.user.name %> |
+            Submitted: <%= @submission.submitted_at.strftime('%B %d, %Y at %I:%M %p') %>
+          </p>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-semibold text-gray-900">
+            Total: <%= @submission.total_score %> / <%= @submission.max_points %> 
+            (<%= @submission.percentage %>%)
+          </div>
+          <div class="text-sm text-gray-500"><%= @submission.grade_status %></div>
+        </div>
+      </div>
+    </div>
+
+    <%# FIXED: Use the correct nested route helper %>
+    <%= form_with url: bulk_update_assignment_submission_grades_path(@assignment, @submission), method: :patch, class: "p-6" do |form| %>
+      <div class="space-y-6">
+        <% @questions.each_with_index do |question, index| %>
+          <% grade = @grades.find { |g| g.question_id == question.id } || @submission.grades.build(question: question) %>
+          <div class="border border-gray-200 rounded-lg p-6">
+            <div class="flex justify-between items-start mb-4">
+              <div class="flex-1">
+                <h3 class="text-lg font-semibold text-gray-900">
+                  Question <%= index + 1 %>: <%= question.content %>
+                </h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Type: <%= question.question_type.titleize %> | 
+                  Points: <%= question.points %>
+                </p>
+              </div>
+            </div>
+
+
+
+            <!-- Grading Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Points Earned</label>
+                <%= number_field_tag "grades[#{grade.id}][points_earned]", 
+                      grade.points_earned,
+                      min: 0, 
+                      max: question.points,
+                      step: 0.5,
+                      class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" %>
+                <p class="text-sm text-gray-500 mt-1">Max: <%= question.points %> points</p>
+                
+                <% if grade.persisted? && grade.points_earned.present? %>
+                  <div class="mt-2">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                      <span>Score</span>
+                      <span><%= grade.percentage %>%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                      <div class="bg-green-500 h-2 rounded-full" style="width: <%= [grade.percentage, 100].min %>%"></div>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Feedback</label>
+                <%= text_area_tag "grades[#{grade.id}][feedback]", 
+                      grade.feedback,
+                      rows: 4,
+                      class: "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+                      placeholder: "Provide constructive feedback..." %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+        <%= link_to "Back to Submissions", assignment_submissions_path(@submission.assignment), class: "px-4 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50" %>
+        <%= form.submit "Save All Grades", class: "px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,3 +1,4 @@
+# app/controllers/assignments_controller.rb
 class AssignmentsController < ApplicationController
   before_action :set_assignment, only: [ :show, :edit, :update, :destroy ]
   before_action :set_course, only: [ :new, :create ]
@@ -8,7 +9,7 @@ class AssignmentsController < ApplicationController
 
   def show
     authorize @assignment
-    @questions = @assignment.questions.order(:created_at)
+
     @submission = @assignment.submission_for(current_user) if current_user.student?
 
     if current_user.professor? && @assignment.course.professor == current_user
@@ -17,20 +18,14 @@ class AssignmentsController < ApplicationController
     end
   end
 
- def new
-  @assignment = Assignment.new(professor: current_user)
-  @assignment.course = @course if @course
-  authorize @assignment
-
-  # Build questions safely
-  if @assignment.questions.empty?
-    3.times { @assignment.questions.build }
+  def new
+    @assignment = Assignment.new(professor: current_user)
+    @assignment.course = @course if @course
+    authorize @assignment
   end
-end
 
   def create
-    # Use the course from params or find it from assignment_params
-    set_course
+    # set_course
     @course ||= Course.find(assignment_params[:course_id]) if assignment_params[:course_id].present?
 
     if @course.nil?
@@ -76,26 +71,19 @@ end
   end
 
   def set_course
-    # Look for course_id in both URL params and nested params
-    course_id = params[:course_id] || (params[:assignment] && params[:assignment][:course_id])
+    course_id = params[:course_id]
     @course = Course.find(course_id) if course_id.present?
   rescue ActiveRecord::RecordNotFound
     @course = nil
   end
 
   def assignment_params
-  params.require(:assignment).permit(
-    :title,
-    :description,
-    :due_date,
-    :course_id,
-    questions_attributes: [
-      :id,
-      :content,
-      :question_type,
-      :points,
-      :_destroy
-    ]
-  )
-end
+    params.require(:assignment).permit(
+      :title,
+      :description,
+      :due_date,
+      :course_id,
+      :document
+    )
+  end
 end

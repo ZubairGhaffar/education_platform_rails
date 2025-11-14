@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_10_26_061646) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_08_072235) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,16 +40,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_10_26_061646) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
-  end
-
-  create_table "answers", force: :cascade do |t|
-    t.bigint "question_id", null: false
-    t.bigint "submission_id", null: false
-    t.text "content"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["question_id"], name: "index_answers_on_question_id"
-    t.index ["submission_id"], name: "index_answers_on_submission_id"
   end
 
   create_table "assignments", force: :cascade do |t|
@@ -82,14 +72,14 @@ ActiveRecord::Schema[8.0].define(version: 2025_10_26_061646) do
     t.index ["user_id"], name: "index_enrollments_on_user_id"
   end
 
-  create_table "questions", force: :cascade do |t|
-    t.bigint "assignment_id", null: false
-    t.text "content"
-    t.string "question_type"
-    t.integer "points"
+  create_table "grades", force: :cascade do |t|
+    t.bigint "submission_id", null: false
+    t.decimal "points_earned", precision: 5, scale: 2
+    t.decimal "max_points", precision: 5, scale: 2, default: "100.0"
+    t.text "feedback"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["assignment_id"], name: "index_questions_on_assignment_id"
+    t.index ["submission_id"], name: "index_grades_on_submission_id"
   end
 
   create_table "submissions", force: :cascade do |t|
@@ -127,14 +117,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_10_26_061646) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "answers", "questions"
-  add_foreign_key "answers", "submissions"
   add_foreign_key "assignments", "courses"
   add_foreign_key "assignments", "users", column: "professor_id"
   add_foreign_key "courses", "users", column: "professor_id"
   add_foreign_key "enrollments", "courses"
   add_foreign_key "enrollments", "users"
-  add_foreign_key "questions", "assignments"
+  add_foreign_key "grades", "submissions"
   add_foreign_key "submissions", "assignments"
   add_foreign_key "submissions", "users"
 end

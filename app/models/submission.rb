@@ -1,8 +1,8 @@
+# app/models/submission.rb
 class Submission < ApplicationRecord
   belongs_to :assignment
   belongs_to :user
-  has_many :answers, dependent: :destroy
-
+  has_one :grade, dependent: :destroy  # One grade per submission
 
   has_one_attached :document
 
@@ -11,17 +11,26 @@ class Submission < ApplicationRecord
 
   before_save :set_submitted_at
 
+  # Delegate grade methods to the grade object
+  delegate :points_earned, :max_points, :feedback, :percentage, :graded?, to: :grade, allow_nil: true
+
   def total_score
-    answers.sum(&:points_earned).to_f
+    grade&.points_earned.to_f
   end
 
-  def max_score
-    assignment.questions.sum(&:points).to_f
+  def grade_status
+    if graded?
+      "Graded"
+    elsif submitted_at.present?
+      "Submitted"
+    else
+      "Not Submitted"
+    end
   end
 
-  def percentage
-    return 0 if max_score.zero?
-    (total_score / max_score * 100).round(2)
+  # Ensure a grade object exists
+  def build_grade_if_needed
+    build_grade unless grade
   end
 
   private
@@ -33,10 +42,4 @@ class Submission < ApplicationRecord
   def set_submitted_at
     self.submitted_at ||= Time.current
   end
-
-  private
-
-def submission_params
-  params.require(:submission).permit(:document, :notes)
-end
 end

@@ -20,6 +20,7 @@
   <div class="lg:col-span-2 space-y-8">
     <!-- Glassmorphism Stats Cards -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+    
       <div class="glass-card group hover:scale-105 transition-all duration-300">
         <div class="flex items-center justify-between">
           <div>
@@ -102,10 +103,10 @@
       </div>
       <div class="space-y-4">
         <% @courses.limit(5).each do |course| %>
-          <div class="group flex items-center justify-between p-4 rounded-xl border border-slate-200/50 hover:border-blue-300/50 hover:bg-white/50 transition-all duration-300 hover:shadow-lg hover:scale-[1.02]">
+          <div class="group flex items-center justify-between p-4 rounded-xl border border-slate-200/50 hover:border-blue-300/50 hover:bg-white/50 transition-all duration-300 hover:shadow-lg hover:scale-105">
             <div class="flex items-center space-x-4">
               <div class="relative">
-                <div class="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-3 group-hover:scale-110 transition-transform">
+                <div class="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-3 group-hover:scale-105 transition-transform">
                   <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                   </svg>
@@ -310,7 +311,7 @@
               </div>
               <p class="text-sm text-slate-500 mt-3">
                 <% if current_user.can_enroll_in_more_courses? %>
-                  🎉 You can enroll in <span class="font-semibold text-green-600"><%= current_user.courses_remaining %></span> more courses
+                 You can enroll in <span class="font-semibold text-green-600"><%= current_user.courses_remaining %></span> more courses
                 <% else %>
                   ⚡ You've reached the maximum course limit
                 <% end %>

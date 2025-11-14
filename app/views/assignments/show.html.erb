@@ -21,19 +21,20 @@
               </svg>
               <span>Due: <strong><%= @assignment.due_date.strftime('%B %d, %Y at %I:%M %p') %></strong></span>
             </div>
-            <div class="flex items-center gap-1">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
-              <span><%= @assignment.questions.count %> questions</span>
-            </div>
+            <% if @assignment.document.attached? %>
+              <div class="flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span>File Attached</span>
+              </div>
+            <% end %>
           </div>
         </div>
         
         <% if policy(@assignment).update? %>
           <div class="flex gap-2">
             <%= link_to "Edit Assignment", edit_assignment_path(@assignment), class: "px-4 py-2 bg-gray-100 text-gray-700 rounded border border-gray-300 hover:bg-gray-200 text-sm font-medium" %>
-            <%= link_to "Add Question", new_assignment_question_path(@assignment), class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
           </div>
         <% end %>
       </div>
@@ -41,45 +42,54 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Questions Section -->
+    <!-- Assignment Details Section -->
     <div class="lg:col-span-2">
       <div class="bg-white rounded-lg shadow-sm border border-gray-200">
         <div class="px-6 py-4 border-b border-gray-200">
-          <h2 class="text-lg font-semibold text-gray-900">Questions</h2>
+          <h2 class="text-lg font-semibold text-gray-900">Assignment Details</h2>
         </div>
         
         <div class="p-6">
-          <% if @questions.any? %>
-            <div class="space-y-4">
-              <% @questions.each do |question| %>
-                <div class="border border-gray-200 rounded-lg p-4">
-                  <div class="flex justify-between items-start">
-                    <div class="flex-1">
-                      <h3 class="font-medium text-gray-900 mb-2"><%= question.content %></h3>
-                      <div class="flex items-center gap-4 text-sm text-gray-500">
-                        <span>Type: <%= question.question_type.titleize %></span>
-                        <span>•</span>
-                        <span>Points: <%= question.points %></span>
-                      </div>
-                    </div>
-                    <% if policy(@assignment).update? %>
-                      <div class="flex space-x-2">
-                        <%= link_to "Edit", edit_assignment_question_path(@assignment, question), class: "text-blue-600 hover:text-blue-800 text-sm" %>
-                        <%= link_to "Delete", assignment_question_path(@assignment, question), method: :delete, data: { confirm: "Are you sure?" }, class: "text-red-600 hover:text-red-800 text-sm" %>
-                      </div>
-                    <% end %>
+          <!-- Assignment File -->
+          <% if @assignment.document.attached? %>
+            <div class="mb-6">
+              <h3 class="text-lg font-medium text-gray-900 mb-3">Assignment File</h3>
+              <div class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <div>
+                    <p class="font-medium text-gray-900"><%= @assignment.document.filename %></p>
+                    <p class="text-sm text-gray-500"><%= number_to_human_size(@assignment.document.byte_size) %></p>
                   </div>
                 </div>
-              <% end %>
+                <%= link_to "Download", rails_blob_path(@assignment.document, disposition: 'attachment'), 
+                      class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+              </div>
             </div>
           <% else %>
-            <div class="text-center py-8">
-              <p class="text-gray-500 mb-4">No questions yet.</p>
-              <% if policy(@assignment).update? %>
-                <%= link_to "Add First Question", new_assignment_question_path(@assignment), class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
-              <% end %>
+            <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div class="flex items-center">
+                <svg class="w-5 h-5 text-yellow-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+                <p class="text-yellow-700">No assignment file uploaded yet.</p>
+              </div>
             </div>
           <% end %>
+
+          <!-- Assignment Description -->
+          <div>
+            <h3 class="text-lg font-medium text-gray-900 mb-3">Instructions</h3>
+            <div class="prose max-w-none">
+              <% if @assignment.description.present? %>
+                <%= simple_format(@assignment.description) %>
+              <% else %>
+                <p class="text-gray-500 italic">No additional instructions provided.</p>
+              <% end %>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -98,7 +108,7 @@
               <%= link_to "View Submission", assignment_submission_path(@assignment, @submission), class: "w-full block text-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
             <% else %>
               <p class="text-sm text-gray-600 mb-4">You haven't submitted this assignment yet.</p>
-              <%= link_to "Submit Assignment", new_assignment_submission_path(@assignment), class: "w-full block text-center px-4 py-2 bg-green-600 text-black rounded hover:bg-green-700 text-sm font-medium" %>
+              <%= link_to "Submit Assignment", new_assignment_submission_path(@assignment), class: "w-full block text-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
             <% end %>
           </div>
         </div>
@@ -143,7 +153,7 @@
               <% if submitted_count > 0 %>
                 <div class="space-y-2">
                   <%= link_to "View All Submissions", assignment_submissions_path(@assignment), class: "w-full block text-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
-                  <%= link_to "Download Submissions", "#", class: "w-full block text-center px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm font-medium" %>
+                  <%= link_to "Grade Submissions", assignment_submissions_path(@assignment), class: "w-full block text-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
                 </div>
               <% else %>
                 <p class="text-sm text-gray-500 text-center">No submissions yet</p>
@@ -164,16 +174,16 @@
           <%= link_to "View Course", course_path(@assignment.course), class: "w-full block text-center px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm font-medium" %>
 
           <% if policy(@assignment).destroy? %>
-  <%= button_to "Delete Assignment",
-      assignment_path(@assignment), # This uses the standalone route
-      method: :delete,
-      data: { 
-        confirm: "Are you sure you want to delete this assignment? This action cannot be undone.",
-        turbo_method: :delete,
-        turbo_confirm: "Are you sure you want to delete this assignment? This action cannot be undone."
-      },
-      class: "w-full block text-center px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium" %>
-<% end %>
+            <%= button_to "Delete Assignment",
+                assignment_path(@assignment),
+                method: :delete,
+                data: { 
+                  confirm: "Are you sure you want to delete this assignment? This action cannot be undone.",
+                  turbo_method: :delete,
+                  turbo_confirm: "Are you sure you want to delete this assignment? This action cannot be undone."
+                },
+                class: "w-full block text-center px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium" %>
+          <% end %>
         </div>
       </div>
     </div>

@@ -4,7 +4,6 @@ class AssignmentPolicy < ApplicationPolicy
   end
 
   def create?
-    # For class-level checks (like in index view), allow professors and admins to create assignments
     user.admin? || user.professor?
   end
 

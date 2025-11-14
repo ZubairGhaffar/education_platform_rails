@@ -4,8 +4,6 @@ class CoursePolicy < ApplicationPolicy
   end
 
   def show?
-    # Allow students to view course details even if not enrolled (so they can enroll)
-    # Allow professors/admins to view any course
     user.admin? || user.teaching?(record) || user.enrolled_in?(record) || user.student?
   end
 
@@ -18,7 +16,7 @@ class CoursePolicy < ApplicationPolicy
   end
 
   def destroy?
-    user.admin?
+    user.admin? || user.teaching?(record)
   end
 
   class Scope < Scope

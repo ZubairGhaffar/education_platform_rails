@@ -94,8 +94,11 @@
             <% if current_user.admin? || current_user.teaching?(course) %>
               <div class="mt-4 flex space-x-2">
                 <%= link_to "Edit", edit_course_path(course), class: "text-blue-600 hover:text-blue-800 text-sm" %>
-                <%= link_to "Delete", course, method: :delete, data: { confirm: "Are you sure?" }, class: "text-red-600 hover:text-red-800 text-sm" %>
-              </div>
+               <%= button_to "Delete", course, 
+      method: :delete, 
+      form: { data: { turbo_confirm: "Are you sure you want to delete this course? This action cannot be undone." } },
+      class: "text-red-600 hover:text-red-800 text-sm" %>
+      </div>
             <% end %>
           </div>
         <% end %>

@@ -1,78 +1,176 @@
-<% content_for :title, "Submission Details" %>
+<%# app/views/submissions/show.html.erb %>
+<% content_for :title, "Submission - #{@submission.assignment.title}" %>
 
 <div class="max-w-4xl mx-auto px-4 py-6">
   <div class="bg-white rounded-lg shadow-sm border border-gray-200">
     <div class="px-6 py-4 border-b border-gray-200">
-      <h1 class="text-2xl font-bold text-gray-900">Submission Confirmed</h1>
-      <p class="text-gray-600 mt-2">Your assignment has been submitted successfully!</p>
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">
+            <% if current_user.professor? %>
+              Submission by <%= @submission.user.name %>
+            <% else %>
+              Your Submission
+            <% end %>
+          </h1>
+          <p class="text-gray-600 mt-1">
+            Assignment: <%= @submission.assignment.title %> | 
+            Submitted: <%= @submission.submitted_at.strftime('%B %d, %Y at %I:%M %p') %>
+          </p>
+        </div>
+        <% if @submission.graded? %>
+          <div class="text-right">
+            <div class="text-2xl font-bold text-green-600">
+              <%= @submission.total_score %> / <%= @submission.max_points %>
+            </div>
+            <div class="text-lg text-gray-600"><%= @submission.percentage %>%</div>
+            <div class="text-sm <%= @submission.percentage >= 70 ? 'text-green-600' : 'text-red-600' %>">
+              <%= @submission.percentage >= 70 ? 'Pass' : 'Fail' %>
+            </div>
+          </div>
+        <% else %>
+          <div class="text-right">
+            <div class="text-lg font-semibold text-orange-600">Not Graded Yet</div>
+            <div class="text-sm text-gray-500">
+              <% if current_user.professor? %>
+                Awaiting your review
+              <% else %>
+                Your submission is under review
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
     </div>
 
     <div class="p-6">
-      <!-- Submission Details -->
-      <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-        <h2 class="text-lg font-semibold text-green-900 mb-4">Submission Details</h2>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span class="font-medium text-green-800">Assignment:</span>
-            <span class="text-green-700 ml-2"><%= @submission.assignment.title %></span>
-          </div>
-          <div>
-            <span class="font-medium text-green-800">Course:</span>
-            <span class="text-green-700 ml-2"><%= @submission.assignment.course.title %></span>
-          </div>
-          <div>
-            <span class="font-medium text-green-800">Submitted by:</span>
-            <span class="text-green-700 ml-2"><%= @submission.user.name %></span>
-          </div>
-          <div>
-            <span class="font-medium text-green-800">Submitted at:</span>
-            <span class="text-green-700 ml-2"><%= @submission.submitted_at.strftime('%B %d, %Y at %I:%M %p') %></span>
-          </div>
-          
-          <% if @submission.notes.present? %>
-            <div class="md:col-span-2">
-              <span class="font-medium text-green-800">Notes:</span>
-              <p class="text-green-700 mt-1"><%= @submission.notes %></p>
+      <% if @submission.graded? %>
+        <!-- Grades and Feedback Section - SIMPLIFIED -->
+        <div class="mb-8">
+          <h2 class="text-xl font-semibold text-gray-900 mb-4">Grade & Feedback</h2>
+          <div class="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+              <div class="text-center">
+                <div class="text-3xl font-bold text-green-600"><%= @submission.points_earned %></div>
+                <div class="text-sm text-gray-600">Points Earned</div>
+              </div>
+              <div class="text-center">
+                <div class="text-3xl font-bold text-blue-600"><%= @submission.max_points %></div>
+                <div class="text-sm text-gray-600">Maximum Points</div>
+              </div>
+              <div class="text-center">
+                <div class="text-3xl font-bold <%= @submission.percentage >= 70 ? 'text-green-600' : 'text-red-600' %>">
+                  <%= @submission.percentage %>%
+                </div>
+                <div class="text-sm text-gray-600">Percentage</div>
+              </div>
             </div>
-          <% end %>
-          
-          <% if @submission.document.attached? %>
-            <div class="md:col-span-2">
-              <span class="font-medium text-green-800">Submitted File:</span>
-              <div class="mt-2">
-                <%= link_to @submission.document.filename, 
-                      rails_blob_path(@submission.document, disposition: 'attachment'),
-                      class: "inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" %>
+
+            <!-- Progress Bar -->
+            <div class="mb-6">
+              <div class="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Grade Progress</span>
+                <span><%= @submission.percentage %>%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="h-3 rounded-full transition-all duration-1000 ease-out 
+                  <%= @submission.percentage >= 70 ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 
+                      @submission.percentage >= 50 ? 'bg-gradient-to-r from-yellow-500 to-orange-500' : 
+                      'bg-gradient-to-r from-red-500 to-pink-500' %>" 
+                  style="width: <%= [@submission.percentage, 100].min %>%">
+                </div>
+              </div>
+            </div>
+
+            <!-- Professor's Feedback -->
+            <% if @submission.feedback.present? %>
+              <div class="border-t border-green-200 pt-6">
+                <h3 class="font-semibold text-gray-900 mb-3">Professor's Feedback:</h3>
+                <div class="bg-white border border-blue-200 rounded-lg p-4">
+                  <p class="text-gray-700 leading-relaxed"><%= simple_format(@submission.feedback) %></p>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Submission Details -->
+      <div class="mb-8">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">Submission Details</h2>
+        <div class="space-y-6">
+          <!-- Assignment File (for reference) -->
+          <% if @submission.assignment.document.attached? %>
+            <div>
+              <h3 class="font-medium text-gray-900 mb-2">Assignment File</h3>
+              <div class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <div>
+                    <p class="font-medium text-gray-900"><%= @submission.assignment.document.filename %></p>
+                    <p class="text-sm text-gray-500">Original assignment file</p>
+                  </div>
+                </div>
+                <%= link_to "Download", rails_blob_path(@submission.assignment.document, disposition: 'attachment'), 
+                      class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
               </div>
             </div>
           <% end %>
+
+          <!-- Student's Submission -->
+          <div>
+            <h3 class="font-medium text-gray-900 mb-2">Your Submission</h3>
+            <div class="space-y-4">
+              <% if @submission.notes.present? %>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                  <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <p class="text-gray-700"><%= simple_format(@submission.notes) %></p>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if @submission.document.attached? %>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Submitted Document</label>
+                  <div class="flex items-center justify-between p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <div class="flex items-center space-x-3">
+                      <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                      </svg>
+                      <div>
+                        <p class="font-medium text-gray-900"><%= @submission.document.filename %></p>
+                        <p class="text-sm text-gray-500"><%= number_to_human_size(@submission.document.byte_size) %></p>
+                      </div>
+                    </div>
+                    <%= link_to "Download", rails_blob_path(@submission.document, disposition: 'attachment'), 
+                          class: "px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Assignment Details -->
-      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-        <h2 class="text-lg font-semibold text-blue-900 mb-2">Assignment Details</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span class="font-medium text-blue-800">Due Date:</span>
-            <span class="text-blue-700 ml-2"><%= @submission.assignment.due_date.strftime('%B %d, %Y at %I:%M %p') %></span>
+      <!-- Action Buttons -->
+      <div class="flex justify-between items-center pt-6 border-t border-gray-200">
+        <%= link_to "Back to Assignment", assignment_path(@submission.assignment), 
+              class: "px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+        
+        <% if policy(@submission).grade? %>
+          <div class="space-x-3">
+            <% if @submission.graded? %>
+              <%= link_to "Edit Grade", edit_assignment_submission_grade_path(@assignment, @submission), 
+                    class: "px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium" %>
+            <% else %>
+              <%= link_to "Add Grade", new_assignment_submission_grade_path(@assignment, @submission), 
+                    class: "px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm font-medium" %>
+            <% end %>
           </div>
-          <div>
-            <span class="font-medium text-blue-800">Status:</span>
-            <span class="text-blue-700 ml-2">Submitted - Awaiting Grade</span>
-          </div>
-          <div class="md:col-span-2">
-            <span class="font-medium text-blue-800">Description:</span>
-            <p class="text-blue-700 mt-1"><%= @submission.assignment.description %></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div class="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">
-        <%= link_to "Back to Assignment", @submission.assignment, class: "px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" %>
-        <%= link_to "View All Submissions", assignment_submissions_path(@submission.assignment), class: "px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700" %>
+        <% end %>
       </div>
     </div>
   </div>

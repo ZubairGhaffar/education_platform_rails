@@ -10,7 +10,6 @@ class User < ApplicationRecord
   has_many :taught_courses, class_name: "Course", foreign_key: "professor_id", dependent: :destroy
   has_many :created_assignments, class_name: "Assignment", foreign_key: "professor_id", dependent: :destroy
   has_many :submissions, dependent: :destroy
-  has_many :answers, through: :submissions
 
   # Add Active Storage for avatar
   has_one_attached :avatar
@@ -18,9 +17,9 @@ class User < ApplicationRecord
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true
   validates :role, presence: true, inclusion: { in: ROLES }
-    validates :password, confirmation: true, allow_blank: true
+  validates :password, confirmation: true, allow_blank: true
   validates :password_confirmation, presence: true, if: -> { password.present? }
-  
+
 
   before_validation :set_default_role, on: :create
   after_create :send_setup_instructions, if: -> { setup_token.present? }
@@ -76,10 +75,10 @@ class User < ApplicationRecord
     save
   end
 
-   # AVATAR METHODS WITH VARIANTS
+  # AVATAR METHODS WITH VARIANTS
   def avatar_thumbnail
     if avatar.attached?
-      avatar.variant(resize_to_fill: [150, 150]).processed
+      avatar.variant(resize_to_fill: [ 150, 150 ]).processed
     else
       nil
     end
@@ -87,7 +86,7 @@ class User < ApplicationRecord
 
   def avatar_small
     if avatar.attached?
-      avatar.variant(resize_to_fill: [80, 80]).processed
+      avatar.variant(resize_to_fill: [ 80, 80 ]).processed
     else
       nil
     end
@@ -97,7 +96,7 @@ class User < ApplicationRecord
     if avatar.attached?
       # Use variant for proper resizing
       Rails.application.routes.url_helpers.rails_blob_url(
-        avatar.variant(resize_to_fill: [size, size]), 
+        avatar.variant(resize_to_fill: [ size, size ]),
         only_path: true
       )
     else

@@ -1,32 +1,54 @@
+# app/policies/submission_policy.rb
 class SubmissionPolicy < ApplicationPolicy
-  def new?
-    # Students can create submissions if they're enrolled and haven't submitted yet
-    user.student? && user.enrolled_in?(record.assignment.course) && !record.assignment.submitted_by?(user)
+  def show?
+    # Student can see their own submission, professor can see all submissions for their course
+    user.student? && record.user == user ||
+    user.professor? && record.assignment.course.professor == user
   end
 
   def create?
-    new?
-  end
-
-  def show?
-    # Student can view their own submission, professors can view submissions for their courses
-    user.student? && record.user == user ||
-    user.admin? ||
-    user.teaching?(record.assignment.course)
+    user.student? && !record.assignment.submitted_by?(user)
   end
 
   def update?
-    show?
+    user.student? && record.user == user
   end
 
-  class Scope < Scope
+  def destroy?
+    # Allow professors to delete any submission in their course
+    # Allow students to delete only their own ungraded submissions
+    if user.professor? && record.assignment.course.professor == user
+      true
+    elsif user.student? && record.user == user && !record.graded?
+      true
+    else
+      false
+    end
+  end
+
+  def grade?
+    user.professor? && record.assignment.course.professor == user
+  end
+
+  def view_submissions?
+    user.professor? && record.course.professor == user
+  end
+
+  class Scope
+    def initialize(user, scope)
+      @user = user
+      @scope = scope
+    end
+
     def resolve
-      if user.admin?
-        scope.all
-      elsif user.professor?
-        scope.joins(assignment: :course).where(courses: { professor_id: user.id })
+      if @user.admin?
+        @scope.all
+      elsif @user.professor?
+        # Professors can see submissions for assignments in their courses
+        @scope.joins(assignment: :course).where(courses: { professor_id: @user.id })
       else
-        scope.where(user: user)
+        # Students can only see their own submissions
+        @scope.where(user_id: @user.id)
       end
     end
   end
